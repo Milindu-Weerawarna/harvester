@@ -26,6 +26,7 @@ docker run --privileged ${MK_DOCKER_RUN_OPTS_TTY} \
     -v "${MK_IMAGE_CACHE_VOLUME}:/image-caches" \
     "${docker_config_args[@]}" \
     --env MK_REPO_ID="$MK_REPO_ID" \
+    --env DOCKER_API_VERSION="${DOCKER_API_VERSION:-1.44}" \
     ${RKE2_IMAGE_REPO:+--env RKE2_IMAGE_REPO="$RKE2_IMAGE_REPO"} \
     ${USE_LOCAL_IMAGES:+--env USE_LOCAL_IMAGES="$USE_LOCAL_IMAGES"} \
     ${REPO:+--env REPO="$REPO"} \
