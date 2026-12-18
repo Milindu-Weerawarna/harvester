@@ -35,13 +35,47 @@ const (
 	defaultCustomConfig    = "/oem/99_custom.yaml"
 
 	logo string = `
-██╗░░██╗░█████╗░██████╗░██╗░░░██╗███████╗░██████╗████████╗███████╗██████╗░
-██║░░██║██╔══██╗██╔══██╗██║░░░██║██╔════╝██╔════╝╚══██╔══╝██╔════╝██╔══██╗
-███████║███████║█████╔╝╚██╗░░██╔╝█████╗░░╚█████╗░░░░██║░░░█████╗░░██████╔╝
-██╔══██║██╔══██║██╔══██╗░╚████╔╝░██╔══╝░░░╚═══██╗░░░██║░░░██╔══╝░░██╔══██╗
-██║░░██║██║░░██║██║░░██║░░╚██╔╝░░███████╗██████╔╝░░░██║░░░███████╗██║░░██║
-╚═╝░░╚═╝╚═╝░░╚═╝╚═╝░░╚═╝░░░╚═╝░░░╚══════╝╚═════╝░░░░╚═╝░░░╚══════╝╚═╝░░╚═╝`
+ ██████╗██╗  ██╗ ██████╗ ██████╗ ███████╗ ██████╗
+██╔════╝██║  ██║██╔═══██╗██╔══██╗██╔════╝██╔═══██╗
+██║     ███████║██║   ██║██████╔╝█████╗  ██║   ██║
+██║     ██╔══██║██║   ██║██╔══██╗██╔══╝  ██║   ██║
+╚██████╗██║  ██║╚██████╔╝██║  ██║███████╗╚██████╔╝
+ ╚═════╝╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝ ╚═════╝`
+
+	// logoIndent centers the 50 column logo in the 74 column logo area.
+	logoIndent = 12
+	logoWidth  = 50
 )
+
+var (
+	// logoLetterEnds holds the end column (exclusive) of each letter of the logo.
+	logoLetterEnds = []int{8, 16, 25, 33, 41, 50}
+	// logoLetterColors holds the bold ANSI color of each letter, one per entry of logoLetterEnds.
+	logoLetterColors = []int{31, 33, 32, 36, 34, 35}
+)
+
+// colorizedLogo paints every letter of the logo with its own color.
+func colorizedLogo() string {
+	var sb strings.Builder
+	sb.WriteString("\n")
+	for _, line := range strings.Split(strings.Trim(logo, "\n"), "\n") {
+		runes := []rune(line)
+		sb.WriteString(strings.Repeat(" ", logoIndent))
+		start := 0
+		for i, end := range logoLetterEnds {
+			if start >= len(runes) {
+				break
+			}
+			if end > len(runes) {
+				end = len(runes)
+			}
+			fmt.Fprintf(&sb, "\033[1;%dm%s\033[0m", logoLetterColors[i], string(runes[start:end]))
+			start = end
+		}
+		sb.WriteString("\n")
+	}
+	return sb.String()
+}
 
 type state struct {
 	installed     bool
@@ -169,13 +203,13 @@ func logoPanel(g *gocui.Gui) error {
 			return err
 		}
 		v.Frame = false
-		if _, err = fmt.Fprint(v, logo); err != nil {
+		if _, err = fmt.Fprint(v, colorizedLogo()); err != nil {
 			return err
 		}
 		versionStr := "version: " + version.HarvesterVersion
-		logoLength := 74
+		logoLength := logoIndent + logoWidth
 		nSpace := logoLength - len(versionStr)
-		if _, err = fmt.Fprintf(v, "\n%*s", nSpace, ""); err != nil {
+		if _, err = fmt.Fprintf(v, "%*s", nSpace, ""); err != nil {
 			return err
 		}
 		if _, err = fmt.Fprintf(v, "%s", versionStr); err != nil {
